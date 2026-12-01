@@ -33,6 +33,7 @@
    ```yaml
    https://github.com/dtapps/ha_ikuai_connect
    ```
+
 4. 类别选择"集成"
 5. 点击"添加"保存
 6. 在HACS中找到"ikuai_connect"集成并点击安装
@@ -45,6 +46,7 @@
    ```yaml
    https://github.com/dtapps/ha_ikuai_connect
    ```
+
 2. 解压并将`ikuai_connect`文件夹放入Home Assistant的`custom_components`目录
 3. 重启Home Assistant
 

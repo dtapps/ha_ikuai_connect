@@ -1,0 +1,61 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  // 定位：Dependabot 为主，Renovate 为备用；由 .github/workflows/renovate.yml
+  //       每天定时运行，也可在 Actions 页面手动触发。
+  // 备用策略：dependencyDashboardApproval=true，定时运行只刷新 Dependency Dashboard，
+  //           不自动开 PR；Dependabot 失效时人工在 Dashboard 勾选需要的更新再创建 PR，
+  //           因此两套机器人不会重复提 PR，也无需停用 dependabot.yml。
+  extends: ["config:recommended"],
+  // 频率由 workflow 的 cron 控制（每天 00:30 UTC）；这里不额外限制时段。
+  timezone: "Asia/Shanghai",
+  schedule: ["at any time"],
+  // 依赖集中在 requirements_test.txt 与 .github/workflows，限速避免一次性刷屏。
+  prConcurrentLimit: 5,
+  prHourlyLimit: 2,
+  // 与仓库提交风格保持一致：build(deps): bump xxx；pip 生态与 Dependabot 的前缀相同。
+  // config:recommended 默认开启语义化提交，这里显式关闭并覆盖前缀。
+  semanticCommits: "disabled",
+  commitMessagePrefix: "build(deps):",
+  commitMessageAction: "bump",
+  // major 单独 PR 便于人工评估破坏性变更；minor/patch 按包合并（默认行为，显式声明）。
+  separateMajorMinor: true,
+  separateMinorPatch: false,
+  // 新版本发布 3 天后再跟进，降低供应链投毒风险。
+  minimumReleaseAge: "3 days",
+  // 集中查看待处理更新；只扫描项目实际使用的两类依赖。
+  // pip_requirements：根目录 requirements_test.txt（pytest-homeassistant-custom-component）。
+  // github-actions：.github/workflows 下的第三方 action 版本。
+  // 本项目是 Python / Home Assistant 自定义组件，无 go.mod / npm / Dockerfile；
+  // hacs.json 的 homeassistant 字段是最低兼容版本而非依赖，不纳入扫描。
+  dependencyDashboard: true,
+  // 备用模式关键开关：只在 Dashboard 列出更新，人工勾选后才创建 PR，避免与 Dependabot 重复。
+  dependencyDashboardApproval: true,
+  dependencyDashboardTitle: "依赖更新面板（Renovate 备用）",
+  dependencyDashboardHeader: "Dependabot 是主依赖更新方案；本面板仅作备用。需要 Renovate 创建 PR 时先在这里勾选对应更新，避免与 Dependabot 重复提交。",
+  dependencyDashboardFooter: "勾选后 Renovate 会在下一次运行时创建 PR；发布未满 3 天的新版本不会创建 PR。",
+  enabledManagers: ["pip_requirements", "github-actions"],
+  labels: ["dependencies"],
+  // 依赖更新必须人工确认后再合并；测试依赖说明见 md/DEV.md。
+  automerge: false,
+  packageRules: [
+    // ---------- Python 测试依赖（requirements_test.txt） ----------
+    {
+      matchManagers: ["pip_requirements"],
+      // 版本需人工确认：pytest-homeassistant-custom-component 会带入匹配的 homeassistant，
+      // 锁它的版本等于锁被测的 HA 版本，两者一起升，不要单独升（见 requirements_test.txt）。
+      addLabels: ["python"],
+    },
+    {
+      matchManagers: ["pip_requirements"],
+      matchUpdateTypes: ["minor", "patch"],
+      groupName: "Python 测试依赖（非 major）",
+    },
+    // ---------- GitHub Actions ----------
+    {matchManagers: ["github-actions"], addLabels: ["github-actions"]},
+    {
+      matchManagers: ["github-actions"],
+      matchUpdateTypes: ["minor", "patch", "digest"],
+      groupName: "GitHub Actions（非 major）",
+    },
+  ],
+}
