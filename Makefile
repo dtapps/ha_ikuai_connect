@@ -114,6 +114,41 @@ test: .venv/.test-deps ## 跑测试（缺环境会自动装，首次约 3 分钟
 ## 更新 / 拉取 / 推送 相关
 #####################
 
+# 只读取本地已缓存的远程引用，不执行 fetch；要刷新数据先 git fetch --all
+# 描述优先读 git config remote.<名字>.description；未设置时从 URL 提取仓库所有者，并按远程名推断角色。
+.PHONY: remote-status
+remote-status: ## 列出各远程仓库相对当前分支的领先/落后（基于本地缓存）
+	@{ \
+		printf '%s|%s|%s|%s\n' '远程' '地址' '本地落后' '本地领先'; \
+		printf '%s|%s|%s|%s\n' '----------' '----------' '--------' '--------'; \
+		git remote | while IFS= read -r r; do \
+			ref="refs/remotes/$$r/main"; \
+			url=$$(git remote get-url "$$r" 2>/dev/null || echo '-'); \
+			desc=$$(git config --get "remote.$$r.description" 2>/dev/null || true); \
+			if [ -z "$$desc" ]; then \
+				owner=$$(printf '%s\n' "$$url" \
+					| sed -E 's#^(https?|ssh)://[^/]+/##; s#^git@[^:]+:##; s#/.*$$##; s#\.git$$##'); \
+				case "$$r" in \
+					upstream) role='fork 来源' ;; \
+					origin) role='你 fork 出来的仓库' ;; \
+					*) role='' ;; \
+				esac; \
+				if [ -n "$$owner" ] && [ -n "$$role" ]; then \
+					desc="$${owner}（$${role}）"; \
+				else \
+					desc="$$url"; \
+				fi; \
+			fi; \
+			if git show-ref --verify --quiet "$$ref"; then \
+				behind=$$(git rev-list --count HEAD.."$$r/main"); \
+				ahead=$$(git rev-list --count "$$r/main"..HEAD); \
+			else \
+				behind='-'; ahead='-'; \
+			fi; \
+			printf '%s|%s|%s|%s\n' "$$r" "$$desc" "$$behind" "$$ahead"; \
+		done; \
+	} | column -t -s '|'
+
 .PHONY: sync
 sync: ## 按 GIT_REMOTE 顺序先全部拉取合并，再统一推送（保留本地未提交改动）
 	@IFS=,; for r in $$GIT_REMOTE; do \
