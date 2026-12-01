@@ -1,4 +1,5 @@
 """iKuai 固件更新平台。"""
+
 from __future__ import annotations
 
 import re
@@ -26,6 +27,7 @@ UPDATE_DESCRIPTIONS: Final[tuple[UpdateEntityDescription, ...]] = (
     ),
 )
 
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: IkuaiConfigEntry,
@@ -37,6 +39,7 @@ async def async_setup_entry(
         IkuaiUpdateEntity(coordinator, description)
         for description in UPDATE_DESCRIPTIONS
     )
+
 
 class IkuaiUpdateEntity(CoordinatorEntity[IkuaiCoordinator], UpdateEntity):
     """iKuai 固件更新实体。"""
@@ -94,9 +97,7 @@ class IkuaiUpdateEntity(CoordinatorEntity[IkuaiCoordinator], UpdateEntity):
     def update_percentage(self) -> int | None:
         if self._status != 1:
             return None
-        match = re.search(
-            r"(\d+)%", self._maintenance.get("upgrade_status_msg", "")
-        )
+        match = re.search(r"(\d+)%", self._maintenance.get("upgrade_status_msg", ""))
         return int(match.group(1)) if match else None
 
     @property
