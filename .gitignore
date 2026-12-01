@@ -1,3 +1,13 @@
+# 开发工具
+.env
+.git
+.svn
+.idea
+.vscode
+.log
+.task
+.codebuddy
+
 # Virtualenv
 .venv/
 venv/
@@ -15,3 +25,6 @@ coverage.xml
 coverage.lcov
 junit.xml
 htmlcov/
+
+# Ai
+AGENTS.md

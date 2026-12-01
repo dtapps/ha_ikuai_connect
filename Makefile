@@ -1,8 +1,22 @@
-.PHONY: sync upstream push push-force test format format-py format-web \
-        format-toml format-txt format-markdown help
+# 环境变量优先级高于 .env：include 的赋值会覆盖环境值，先暂存一份
+ifeq ($(origin GIT_REMOTE),environment)
+    GIT_REMOTE_ENV := $(GIT_REMOTE)
+endif
 
-# 直接 `make` 打菜单
-.DEFAULT_GOAL := help
+# 加载 .env 文件（如果存在）
+ifneq (,$(wildcard ./.env))
+    include .env
+    export
+endif
+
+ifneq ($(GIT_REMOTE_ENV),)
+    GIT_REMOTE := $(GIT_REMOTE_ENV)
+endif
+
+# 同步/推送目标远程，逗号分隔：GIT_REMOTE=origin,github
+# 可通过 .env / 环境变量 / 命令行覆盖，未配置时默认 origin。
+GIT_REMOTE ?= origin
+export GIT_REMOTE
 
 # ==================== 帮助 ====================
 
@@ -96,24 +110,30 @@ test: .venv/.test-deps ## 跑测试（缺环境会自动装，首次约 3 分钟
 	.venv/bin/pip install -q -r requirements_test.txt
 	@touch .venv/.test-deps
 
-# ==================== 更新 / 拉取 ====================
+#####################
+## 更新 / 拉取 / 推送 相关
+#####################
 
-sync: ## 拉取 origin 最新并以 fast-forward 合并（保留本地未提交改动）
-	git fetch origin
-	git merge --ff-only origin/main
-	@echo "已同步 origin/main 最新代码，本地未提交改动已保留"
+.PHONY: sync
+sync: ## 按 GIT_REMOTE 顺序先全部拉取合并，再统一推送（保留本地未提交改动）
+	@IFS=,; for r in $$GIT_REMOTE; do \
+		git fetch "$$r" && git merge --ff-only "$$r/main" || exit 1; \
+	done
+	@IFS=,; for r in $$GIT_REMOTE; do git push "$$r" HEAD || exit 1; done
+	@echo "同步完成！"
 
+.PHONY: upstream
 upstream: ## 跟上上游(PraxiGEN)：拉取上游最新并合并 upstream/main 到当前分支
 	git fetch upstream
 	git merge upstream/main --no-edit
 	@echo "已合并 upstream/main 到当前分支"
 
-# ==================== 推送 ====================
-
+.PHONY: push
 push: ## 推送到所有远程仓库
-	git push origin HEAD
+	@IFS=,; for r in $$GIT_REMOTE; do git push "$$r" HEAD || exit 1; done
 	@echo "推送完成！"
 
+.PHONY: push-force
 push-force: ## 强制推送到所有远程仓库（忽略冲突）
-	git push --force origin HEAD
+	@IFS=,; for r in $$GIT_REMOTE; do git push --force "$$r" HEAD || exit 1; done
 	@echo "强制推送完成！"
