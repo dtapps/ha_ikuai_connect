@@ -41,6 +41,8 @@ CACHE_TTL = {
     "/api/v4.0/system/upgrade:status": 0,  # 升级进度：实时
     # 存储磁盘类
     "/api/v4.0/system/disks": 3600,  # 磁盘信息：1小时
+    # DNS 缓存统计类
+    "/api/v4.0/network/dns/stats": 3600,  # DNS 缓存统计：1小时（按天累计）
 }
 
 
@@ -290,6 +292,10 @@ class IkuaiAPI:
         """获取系统磁盘信息 (/api/v4.0/system/disks)"""
         return await self._make_request("GET", "/api/v4.0/system/disks")
 
+    async def get_dns_cache_stats(self) -> dict[str, Any]:
+        """获取 DNS 缓存统计 (/api/v4.0/network/dns/stats)"""
+        return await self._make_request("GET", "/api/v4.0/network/dns/stats")
+
     # --- 服务支持查询接口 (Service Response Support) ---
     async def get_client_traffic_summary(self) -> dict[str, Any]:
         """
@@ -419,8 +425,9 @@ class IkuaiAPI:
             self.get_upgrade_info(),  # 15 升级信息
             self.get_upgrade_status(),  # 16 升级状态
             self.get_disks(),  # 17 磁盘信息
+            self.get_dns_cache_stats(),  # 18 DNS 缓存统计
             return_exceptions=True,
         )
 
-        # 完美拼装 0-16 顺序
+        # 拼装 0-17 顺序（顺序必须与 coordinator 解包一致）
         return [*batch_1, *batch_2, *batch_3]

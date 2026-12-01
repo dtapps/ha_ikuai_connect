@@ -274,6 +274,18 @@
           }
         }
       },
+      "dns_cache_hit": {
+        "name": "DNS Cache Hits"
+      },
+      "dns_cache_hit_rate": {
+        "name": "DNS Cache Hit Rate"
+      },
+      "dns_cache_miss": {
+        "name": "DNS Cache Misses"
+      },
+      "dns_cache_request": {
+        "name": "DNS Cache Requests"
+      },
       "download_speed": {
         "name": "{iface} Download Speed"
       },

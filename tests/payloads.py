@@ -255,6 +255,31 @@ def upgrade_status_slot():
     return {"auto_upgrade": {"status": 0, "status_msg": ""}}
 
 
+def dns_stats_slot():
+    """槽位 17：DNS 缓存统计（date=0 为累计，另有按日记录）。"""
+    return {
+        "total": 2,
+        "data": [
+            {
+                "id": 1,
+                "request": 1388762,
+                "hit": 1010261,
+                "miss": 378501,
+                "date": 0,
+                "save_time": "2025-11-12 10:30:00",
+            },
+            {
+                "id": 2,
+                "request": 5000,
+                "hit": 4000,
+                "miss": 1000,
+                "date": "2025-11-12",
+                "save_time": "2025-11-12 10:30:00",
+            },
+        ],
+    }
+
+
 def disks_slot():
     """槽位 16：磁盘。两个分区各覆盖一种 usage / purpose 写法。"""
     return {
@@ -312,6 +337,7 @@ def build_results() -> list:
         upgrade_info_slot(),
         upgrade_status_slot(),
         disks_slot(),
+        dns_stats_slot(),
     ]
 
 

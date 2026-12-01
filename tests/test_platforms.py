@@ -47,6 +47,19 @@ async def test_maintenance_and_disk_sensors(hass, setup_integration):
     assert usage.state == "25.0"
 
 
+async def test_dns_cache_sensors(hass, setup_integration):
+    await setup_integration()
+
+    assert state_of(hass, "sensor", f"{payloads.GWID}_dns_cache_request").state == (
+        "1388762"
+    )
+    assert state_of(hass, "sensor", f"{payloads.GWID}_dns_cache_hit").state == "1010261"
+    assert state_of(hass, "sensor", f"{payloads.GWID}_dns_cache_miss").state == "378501"
+    assert state_of(hass, "sensor", f"{payloads.GWID}_dns_cache_hit_rate").state == (
+        "72.7"
+    )
+
+
 async def test_sensor_state_updates_after_refresh(
     hass, setup_integration, config_entry, api_stub
 ):

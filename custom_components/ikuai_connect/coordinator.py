@@ -116,6 +116,7 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 up_info_res,  # 13 升级信息（get_upgrade_info）
                 up_status_res,  # 14 升级状态（get_upgrade_status）
                 disks_res,  # 15 磁盘信息（get_disks）
+                dns_stats_res,  # 16 DNS 缓存统计（get_dns_cache_stats）
             ) = results
 
             # ---基础元数据提取 --- 包括主机名、系统版本、硬件版本等 (供设备信息使用)
@@ -567,6 +568,49 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "partitions": partitions,
                 }
 
+            # --- DNS 缓存统计：优先取 date=0 的累计记录，否则取最新一天 ---
+            dns_rows = []
+            if isinstance(dns_stats_res, dict):
+                raw_rows = dns_stats_res.get("data", [])
+                if isinstance(raw_rows, list):
+                    dns_rows = [r for r in raw_rows if isinstance(r, dict)]
+            cumulative = next(
+                (r for r in dns_rows if r.get("date") == 0 or r.get("date") == "0"),
+                None,
+            )
+            if cumulative is None and dns_rows:
+                dated = [r for r in dns_rows if r.get("date") not in (None, 0, "0")]
+                cumulative = dated[-1] if dated else dns_rows[-1]
+
+            def _to_int(value):
+                try:
+                    return int(value)
+                except (TypeError, ValueError):
+                    return 0
+
+            dns_request = _to_int(cumulative.get("request")) if cumulative else 0
+            dns_hit = _to_int(cumulative.get("hit")) if cumulative else 0
+            dns_miss = _to_int(cumulative.get("miss")) if cumulative else 0
+            processed_dns_cache = {
+                "request": dns_request,
+                "hit": dns_hit,
+                "miss": dns_miss,
+                "hit_rate": round(dns_hit / dns_request * 100, 1)
+                if dns_request > 0
+                else 0,
+                "save_time": cumulative.get("save_time") if cumulative else None,
+                "daily": [
+                    {
+                        "date": r.get("date"),
+                        "request": _to_int(r.get("request")),
+                        "hit": _to_int(r.get("hit")),
+                        "miss": _to_int(r.get("miss")),
+                    }
+                    for r in dns_rows
+                    if r.get("date") not in (None, 0, "0")
+                ],
+            }
+
             # ---多 WAN 负载均衡快照（只读派生，基于各 WAN 线路实时速率占比）---
             wan_line_names = [
                 n for n, v in processed_ifaces.items() if v.get("is_wan_line")
@@ -604,6 +648,7 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "backup": latest_backup,
                 "maintenance": processed_maint,
                 "disks": processed_disks,
+                "dns_cache": processed_dns_cache,
                 "security": processed_security,
                 "events": {
                     "presence": new_presence,

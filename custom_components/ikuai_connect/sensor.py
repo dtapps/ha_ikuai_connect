@@ -407,6 +407,47 @@ DISK_SENSORS: Final[tuple[IkuaiSensorEntityDescription, ...]] = (
     ),
 )
 
+# DNS 缓存统计（累计值，日统计作为属性），挂主设备
+DNS_CACHE_SENSORS: Final[tuple[IkuaiSensorEntityDescription, ...]] = (
+    IkuaiSensorEntityDescription(
+        key="dns_cache_request",
+        name="DNS Cache Requests",
+        translation_key="dns_cache_request",
+        icon="mdi:dns",
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda d: d.get("dns_cache", {}).get("request"),
+        attr_fn=lambda d: {
+            "save_time": d.get("dns_cache", {}).get("save_time"),
+            "daily": d.get("dns_cache", {}).get("daily", []),
+        },
+    ),
+    IkuaiSensorEntityDescription(
+        key="dns_cache_hit",
+        name="DNS Cache Hits",
+        translation_key="dns_cache_hit",
+        icon="mdi:check-network",
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda d: d.get("dns_cache", {}).get("hit"),
+    ),
+    IkuaiSensorEntityDescription(
+        key="dns_cache_miss",
+        name="DNS Cache Misses",
+        translation_key="dns_cache_miss",
+        icon="mdi:close-network",
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda d: d.get("dns_cache", {}).get("miss"),
+    ),
+    IkuaiSensorEntityDescription(
+        key="dns_cache_hit_rate",
+        name="DNS Cache Hit Rate",
+        translation_key="dns_cache_hit_rate",
+        icon="mdi:percent",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: d.get("dns_cache", {}).get("hit_rate"),
+    ),
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -419,6 +460,10 @@ async def async_setup_entry(
 
     # 处理【主设备】
     for description in SYSTEM_SENSORS:
+        entities.append(IkuaiSystemSensor(coordinator, description))
+
+    # DNS 缓存统计（累计值挂主设备，日统计作为属性）
+    for description in DNS_CACHE_SENSORS:
         entities.append(IkuaiSystemSensor(coordinator, description))
 
     # 处理【接口监控管理】子设备

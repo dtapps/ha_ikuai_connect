@@ -397,6 +397,7 @@ async def test_get_all_data_preserves_documented_order(make_api):
         "get_upgrade_info",
         "get_upgrade_status",
         "get_disks",
+        "get_dns_cache_stats",
     ]
 
     def make_stub(name):
@@ -425,7 +426,7 @@ async def test_get_all_data_keeps_exceptions_in_slot(make_api):
 
     # 协调器靠这个位置拿到异常对象做降级，顺序不能错
     assert isinstance(results[0], RuntimeError)
-    assert len(results) == 17
+    assert len(results) == 18
 
 
 @pytest.mark.parametrize(
@@ -449,6 +450,10 @@ async def test_get_all_data_keeps_exceptions_in_slot(make_api):
         ),
         (lambda api: api.get_upgrade_status(), "/api/v4.0/system/upgrade:status"),
         (lambda api: api.get_disks(), "/api/v4.0/system/disks"),
+        (
+            lambda api: api.get_dns_cache_stats(),
+            "/api/v4.0/network/dns/stats",
+        ),
     ],
 )
 @pytest.mark.asyncio

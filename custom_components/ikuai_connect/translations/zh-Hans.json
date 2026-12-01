@@ -274,6 +274,18 @@
           }
         }
       },
+      "dns_cache_hit": {
+        "name": "DNS 缓存命中数"
+      },
+      "dns_cache_hit_rate": {
+        "name": "DNS 缓存命中率"
+      },
+      "dns_cache_miss": {
+        "name": "DNS 缓存未命中数"
+      },
+      "dns_cache_request": {
+        "name": "DNS 缓存请求数"
+      },
       "download_speed": {
         "name": "{iface} 实时下载速度"
       },

@@ -366,6 +366,55 @@ async def test_upgrade_status_and_detail(
     assert maint["upgrade_detail"]["latest_version"] == new
 
 
+@pytest.mark.asyncio
+async def test_dns_cache_stats_use_cumulative_record(make_coordinator):
+    _, data = await run_once(make_coordinator)
+
+    dns = data["dns_cache"]
+    assert dns["request"] == 1388762
+    assert dns["hit"] == 1010261
+    assert dns["miss"] == 378501
+    assert dns["hit_rate"] == 72.7
+    assert dns["save_time"] == "2025-11-12 10:30:00"
+    assert dns["daily"] == [
+        {
+            "date": "2025-11-12",
+            "request": 5000,
+            "hit": 4000,
+            "miss": 1000,
+        }
+    ]
+
+
+@pytest.mark.asyncio
+async def test_dns_cache_stats_fallback_when_no_cumulative(make_coordinator):
+    results = build_results()
+    results[17] = {
+        "data": [
+            {
+                "date": "2025-11-10",
+                "request": 100,
+                "hit": 60,
+                "miss": 40,
+                "save_time": "2025-11-10 08:00:00",
+            },
+            {
+                "date": "2025-11-11",
+                "request": 200,
+                "hit": 150,
+                "miss": 50,
+                "save_time": "2025-11-11 08:00:00",
+            },
+        ]
+    }
+    _, data = await run_once(make_coordinator, results)
+
+    dns = data["dns_cache"]
+    assert dns["request"] == 200
+    assert dns["hit_rate"] == 75.0
+    assert len(dns["daily"]) == 2
+
+
 # ------------------------------------------------------------------ 事件游标
 
 
