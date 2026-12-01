@@ -462,9 +462,9 @@ async def async_setup_entry(
     for description in SYSTEM_SENSORS:
         entities.append(IkuaiSystemSensor(coordinator, description))
 
-    # DNS 缓存统计（累计值挂主设备，日统计作为属性）
+    # DNS 缓存统计（累计值挂 DNS 服务子设备，日统计作为属性）
     for description in DNS_CACHE_SENSORS:
-        entities.append(IkuaiSystemSensor(coordinator, description))
+        entities.append(IkuaiDnsSensor(coordinator, description))
 
     # 处理【接口监控管理】子设备
     interfaces = coordinator.data.get("interfaces", {})
@@ -540,6 +540,31 @@ class IkuaiSystemSensor(CoordinatorEntity[IkuaiCoordinator], SensorEntity):
         self.entity_description = description
         self._attr_unique_id = f"{coordinator.gwid}_{description.key}"
         self._attr_device_info = coordinator.device_info
+
+    @property
+    def native_value(self):
+        if not self.coordinator.data:
+            return None
+        return self.entity_description.value_fn(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self):
+        if not self.coordinator.data or not self.entity_description.attr_fn:
+            return {}
+        return self.entity_description.attr_fn(self.coordinator.data)
+
+
+class IkuaiDnsSensor(CoordinatorEntity[IkuaiCoordinator], SensorEntity):
+    """DNS 服务传感器 (子设备)."""
+
+    entity_description: IkuaiSensorEntityDescription
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator, description):
+        super().__init__(coordinator)
+        self.entity_description = description
+        self._attr_unique_id = f"{coordinator.gwid}_{description.key}"
+        self._attr_device_info = coordinator.dns_device_info
 
     @property
     def native_value(self):

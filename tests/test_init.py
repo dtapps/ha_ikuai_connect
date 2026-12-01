@@ -7,7 +7,7 @@ from datetime import timedelta
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_SCAN_INTERVAL, CONF_TOKEN
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.ikuai_connect.const import (
@@ -41,6 +41,26 @@ async def test_setup_creates_entities_for_every_platform(hass, setup_integration
     assert f"{payloads.GWID}_sec_macrule_3" in grouped["switch"]
     assert f"{payloads.GWID}_track_089b4b017e7c" in grouped["device_tracker"]
     assert f"{payloads.GWID}_event_terminal_presence_log" in grouped["event"]
+
+    # DNS 缓存 4 个传感器都已创建，并挂到「DNS 服务」子设备
+    dns_ids = [
+        f"{payloads.GWID}_dns_cache_request",
+        f"{payloads.GWID}_dns_cache_hit",
+        f"{payloads.GWID}_dns_cache_miss",
+        f"{payloads.GWID}_dns_cache_hit_rate",
+    ]
+    assert set(dns_ids) <= grouped["sensor"]
+    registry = er.async_get(hass)
+    device_registry = dr.async_get(hass)
+    dns_device_ids = {
+        registry.async_get(
+            registry.async_get_entity_id("sensor", DOMAIN, uid)
+        ).device_id
+        for uid in dns_ids
+    }
+    assert len(dns_device_ids) == 1
+    dns_device = device_registry.async_get(next(iter(dns_device_ids)))
+    assert dns_device.identifiers == {(DOMAIN, f"{payloads.HOST}_dns")}
 
 
 async def test_setup_registers_all_services(hass, setup_integration):

@@ -574,6 +574,12 @@ async def test_device_info_properties(make_coordinator):
     assert coordinator.maintenance_device_info["identifiers"] == {
         ("ikuai_connect", f"{HOST}_maintenance")
     }
+    assert coordinator.dns_device_info["identifiers"] == {
+        ("ikuai_connect", f"{HOST}_dns")
+    }
+    assert (
+        coordinator.dns_device_info["parent_device_id"] == coordinator.parent_device_id
+    )
 
 
 @pytest.mark.asyncio

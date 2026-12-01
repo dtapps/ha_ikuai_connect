@@ -701,3 +701,12 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             name="系统维护",
             parent_device_id=self.parent_device_id,
         )
+
+    # DNS 服务子设备
+    @property
+    def dns_device_info(self) -> ChildDeviceInfo:
+        return ChildDeviceInfo(
+            identifiers={(DOMAIN, f"{self.host}_dns")},
+            name="DNS 服务",
+            parent_device_id=self.parent_device_id,
+        )
