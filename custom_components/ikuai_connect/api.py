@@ -42,7 +42,7 @@ CACHE_TTL = {
     # 存储磁盘类
     "/api/v4.0/system/disks": 3600,  # 磁盘信息：1小时
     # DNS 缓存统计类
-    "/api/v4.0/network/dns/stats": 3600,  # DNS 缓存统计：1小时（按天累计）
+    "/api/v4.0/network/dns/stats": 900,  # DNS 缓存统计：15分钟（按天累计，兼顾趋势观察）
 }
 
 
