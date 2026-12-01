@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import re
 import time
 from typing import Any
 
@@ -37,6 +38,27 @@ def _bytes_to_gb(value: Any) -> float | None:
         return round(float(value) / 1_000_000_000, 2)
     except (TypeError, ValueError):
         return None
+
+
+_DISK_SIZE_UNITS = {
+    "B": 1,
+    "K": 1000,
+    "M": 1000**2,
+    "G": 1000**3,
+    "T": 1000**4,
+}
+
+
+def _parse_disk_size(value: Any) -> int | None:
+    """把爱快返回的容量字符串（如 128G / 512M）解析为字节数。"""
+    if value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return int(value)
+    match = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*([KMGT]?)B?\s*", str(value), re.I)
+    if not match:
+        return None
+    return int(float(match.group(1)) * _DISK_SIZE_UNITS[match.group(2).upper() or "B"])
 
 
 class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -538,7 +560,7 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         "block_size": d.get("block_size"),
                     },
                     "state": {
-                        "disk_physical_size": d.get("size"),
+                        "disk_physical_size": _parse_disk_size(d.get("size")),
                         "disk_usage_rate": usage_pct,
                         "disk_used_capacity": used_bytes,
                     },

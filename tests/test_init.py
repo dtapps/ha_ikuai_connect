@@ -34,7 +34,7 @@ async def test_setup_creates_entities_for_every_platform(hass, setup_integration
     assert {platform.value for platform in PLATFORMS} <= set(grouped)
 
     assert f"{payloads.GWID}_cpu_load" in grouped["sensor"]
-    assert f"{payloads.GWID}_maint_upgrade_status" in grouped["sensor"]
+    assert f"{payloads.GWID}_firmware_update" in grouped["update"]
     assert f"{payloads.GWID}_disk_sda_disk_usage_rate" in grouped["sensor"]
     assert f"{payloads.GWID}_mac_mode_mac_acl_mode" in grouped["select"]
     assert f"{payloads.GWID}_ctrl_create_backup" in grouped["button"]

@@ -62,6 +62,21 @@ def test_bytes_to_gb(value, expected):
     assert coordinator_module._bytes_to_gb(value) == expected
 
 
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (None, None),
+        ("abc", None),
+        ("128G", 128_000_000_000),
+        ("512M", 512_000_000),
+        ("1T", 1_000_000_000_000),
+        (2048, 2048),
+    ],
+)
+def test_parse_disk_size(value, expected):
+    assert coordinator_module._parse_disk_size(value) == expected
+
+
 # ------------------------------------------------------------------ 主设备
 
 
@@ -325,18 +340,18 @@ async def test_security_rules_keyed_by_id_and_missing_id_skipped(make_coordinato
 
 
 @pytest.mark.parametrize(
-    ("status", "status_msg", "curr", "new", "expected"),
+    ("status", "status_msg", "curr", "new"),
     [
-        (1, "正在下载固件", "4.0.307", "4.0.308", "正在下载固件"),
-        (2, "", "4.0.307", "4.0.308", "正在处理升级..."),
-        (0, "", "4.0.307", "4.0.308", "发现新版本: 4.0.308"),
-        (0, "", "4.0.307", "4.0.307", "已是最新版本"),
-        (-1, "下载失败", "4.0.307", "4.0.308", "下载失败"),
+        (1, "正在下载固件", "4.0.307", "4.0.308"),
+        (2, "", "4.0.307", "4.0.308"),
+        (0, "", "4.0.307", "4.0.308"),
+        (0, "", "4.0.307", "4.0.307"),
+        (-1, "下载失败", "4.0.307", "4.0.308"),
     ],
 )
 @pytest.mark.asyncio
-async def test_upgrade_display_state(
-    make_coordinator, status, status_msg, curr, new, expected
+async def test_upgrade_status_and_detail(
+    make_coordinator, status, status_msg, curr, new
 ):
     results = build_results()
     results[14]["data"]["system_ver"] = curr
@@ -344,7 +359,11 @@ async def test_upgrade_display_state(
     results[15] = {"auto_upgrade": {"status": status, "status_msg": status_msg}}
     _, data = await run_once(make_coordinator, results)
 
-    assert data["maintenance"]["upgrade_display_state"] == expected
+    maint = data["maintenance"]
+    assert maint["upgrade_status"] == status
+    assert maint["upgrade_status_msg"] == status_msg
+    assert maint["upgrade_detail"]["current_version"] == curr
+    assert maint["upgrade_detail"]["latest_version"] == new
 
 
 # ------------------------------------------------------------------ 事件游标

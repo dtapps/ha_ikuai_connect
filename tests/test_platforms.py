@@ -38,8 +38,10 @@ async def test_wan_and_balance_sensors(hass, setup_integration):
 async def test_maintenance_and_disk_sensors(hass, setup_integration):
     await setup_integration()
 
-    upgrade = state_of(hass, "sensor", f"{payloads.GWID}_maint_upgrade_status")
-    assert upgrade.state == "发现新版本: 4.0.308"
+    upgrade = state_of(hass, "update", f"{payloads.GWID}_firmware_update")
+    assert upgrade.state == "on"
+    assert upgrade.attributes["installed_version"] == "4.0.307"
+    assert upgrade.attributes["latest_version"] == "4.0.308"
 
     usage = state_of(hass, "sensor", f"{payloads.GWID}_disk_sda_disk_usage_rate")
     assert usage.state == "25.0"
