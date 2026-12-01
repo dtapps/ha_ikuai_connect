@@ -16,6 +16,7 @@ PLATFORMS: Final = [
     Platform.EVENT,
     Platform.SELECT,
     Platform.SWITCH,
+    Platform.UPDATE,
 ]
 
 CONF_TRACKER_CONFIG: Final = "tracker_config"
