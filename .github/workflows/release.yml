@@ -48,7 +48,7 @@ jobs:
 
       - name: 解析版本号
         id: resolve
-        uses: dtapps/release-version-action@v1.0.2
+        uses: dtapps/release-version-action@v1.0.10
         with:
           mode: parse
           version: ${{ github.event.inputs.version }}
@@ -56,7 +56,7 @@ jobs:
 
       - name: 校验版本号与 Tag
         id: validate
-        uses: dtapps/release-version-action@v1.0.2
+        uses: dtapps/release-version-action@v1.0.10
         with:
           mode: validate
           # validate 必须接收 parse 归一化后的具体 Tag，不能直接传裸版本号
