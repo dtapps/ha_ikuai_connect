@@ -1,11 +1,12 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
-  // 定位：Dependabot 与 Renovate 同时开启；Renovate 由 .github/workflows/renovate.yml
-  //       每天定时运行，也可在 Actions 页面手动触发。
+  // 定位：Dependabot 与 Mend Renovate App（Community Cloud 免费版）同时开启。
+  //       Renovate 由 Mend 官方托管调度（活跃仓库约每 4 小时检查一次，每 Org 仅 1 个并发 job），
+  //       也可在 developer.mend.io 手动触发 job；不再依赖仓库内的 GitHub Actions workflow。
   // 并行策略：dependencyDashboardApproval=false，Renovate 自动创建 PR，与 Dependabot 并行更新依赖。
   // 注意：两者都扫描 pip 与 github-actions，可能对同一依赖重复提 PR；如需去重可让一方只管部分生态。
   extends: ["config:recommended"],
-  // 频率由 workflow 的 cron 控制（每天 00:30 UTC）；这里不额外限制时段。
+  // 频率由 Mend App 在 Cloud 侧调度，这里不额外限制时段（Community 版约每 4 小时检查一次）。
   timezone: "Asia/Shanghai",
   schedule: ["at any time"],
   // 依赖集中在 requirements_test.txt 与 .github/workflows，限速避免一次性刷屏。
@@ -27,11 +28,11 @@
   // 本项目是 Python / Home Assistant 自定义组件，无 go.mod / npm / Dockerfile；
   // hacs.json 的 homeassistant 字段是最低兼容版本而非依赖，不纳入扫描。
   dependencyDashboard: true,
-  // 与 Dependabot 并行：直接创建 PR，不等待 Dashboard 人工勾选。
+  // 自动创建 PR，与 Dependabot 同时生效（不再等待 Dashboard 人工勾选）。
   dependencyDashboardApproval: false,
-  dependencyDashboardTitle: "依赖更新面板（与 Dependabot 并行）",
-  dependencyDashboardHeader: "Dependabot 与 Renovate 同时启用并自动创建 PR；本面板用于集中查看 Renovate 的待处理更新。",
-  dependencyDashboardFooter: "Renovate 每次运行都会直接创建 PR；发布等待期为 0 天，与 Dependabot 的 cooldown 保持一致。",
+  dependencyDashboardTitle: "依赖更新面板（Renovate）",
+  dependencyDashboardHeader: "Dependabot 与 Renovate 同时生效；本面板集中查看 Renovate 待处理的依赖更新。",
+  dependencyDashboardFooter: "Renovate 会在满足与 dependabot.yml 相同的冷却时间后自动创建 PR。",
   enabledManagers: ["pip_requirements", "github-actions"],
   labels: ["dependencies"],
   // 依赖更新必须人工确认后再合并；测试依赖说明见 md/DEV.md。
