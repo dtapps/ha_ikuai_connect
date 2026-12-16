@@ -5,14 +5,11 @@
 # https://github.com/actions/setup-python
 # https://github.com/codecov/codecov-action
 name: Codecov
-
 on:
   push:
   pull_request:
-
 permissions:
   contents: read
-
 # 并发策略：同一分支的多次触发串行排队，绝不取消「正在运行」的旧运行。
 # cancel-in-progress: false 表示新运行进入 pending 等待，而非抢占/取消 in-progress。
 # queue: max 让同一 group 最多保留 100 个 pending（默认 queue: single 只留 1 个，
@@ -22,28 +19,28 @@ concurrency:
   group: codecov-${{ github.ref }}
   cancel-in-progress: false
   queue: max
-
 jobs:
   coverage:
+    # 同仓 PR 的 head 分支 push 已经被 push 事件跑过一份，这里只接 fork 的 PR
+    #（fork 的 push 不会触发本仓 workflow，必须靠 pull_request 兜底）。
+    # 这样任意场景下每个工作流都只真跑一份，无需 gh / 额外 job / 额外权限。
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     env:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
-
       - name: 设置 Python
         uses: actions/setup-python@v7
         with:
-          # 与本地开发一致，且贴近 HA 2026.6 运行时（HA 2026.x 已采用 3.14）
-          python-version: "3.14"
-
+          # 版本统一由 pyproject.toml 的 [project].requires-python 声明
+          python-version-file: pyproject.toml
       - name: 安装测试依赖
         run: |
           python -m pip install --upgrade pip
           # 完整测试栈：pytest-homeassistant-custom-component 会带入匹配版本的 homeassistant
           pip install -r requirements_test.txt
-
       - name: 运行测试并生成覆盖率 + JUnit
         run: |
           pytest --cov=custom_components/ikuai_connect \
@@ -52,7 +49,6 @@ jobs:
                  --junitxml=junit.xml \
                  -o junit_family=legacy \
                  -q
-
       - name: 上传覆盖率到 Codecov
         uses: codecov/codecov-action@v7
         with:
@@ -60,7 +56,6 @@ jobs:
           files: ./coverage.xml
           flags: integration
           fail_ci_if_error: false
-
       - name: 上传测试结果到 Codecov
         # test-results 上传测试用例通过/失败/不稳定数据（Codecov 的 Tests 面板 / PR 评论）
         if: ${{ !cancelled() }}

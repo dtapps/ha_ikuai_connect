@@ -1,20 +1,24 @@
 version: 2
-
 updates:
   # Python 依赖（扫描根目录下的 pyproject.toml 与 requirements*.txt）
-  - package-ecosystem: "pip"
-    directory: "/"
+  - package-ecosystem: 'pip'
+    directory: '/'
     schedule:
-      interval: "daily"
+      interval: 'daily'
+    cooldown:
+      # 不启用冷却时间
+      default-days: 0
     labels:
-      - "dependencies"
-      - "python"
-
+      - 'dependencies'
+      - 'python'
   # GitHub Actions 依赖（扫描 .github/workflows 下的第三方 action 版本）
-  - package-ecosystem: "github-actions"
-    directory: "/"
+  - package-ecosystem: 'github-actions'
+    directory: '/'
     schedule:
-      interval: "daily"
+      interval: 'daily'
+    cooldown:
+      # 不启用冷却时间
+      default-days: 0
     labels:
-      - "dependencies"
-      - "github-actions"
+      - 'dependencies'
+      - 'github-actions'

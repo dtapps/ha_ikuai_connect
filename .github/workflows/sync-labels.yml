@@ -1,24 +1,20 @@
 name: 同步依赖更新机器人标签
-
 on:
   push:
-    branches: ["**"]
+    branches: ['**']
     paths:
-      - ".github/dependabot.yml"
-      - ".github/renovate.json5"
+      - '.github/dependabot.yml'
+      - '.github/renovate.json5'
   workflow_dispatch:
-
 permissions:
   contents: read
   issues: write
-
 jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
       - name: 检出代码
         uses: actions/checkout@v7
-
       - name: 从 dependabot.yml / renovate.json5 自动创建标签
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

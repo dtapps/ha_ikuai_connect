@@ -3,13 +3,11 @@
 #
 # 本仓库是 Home Assistant 自定义集成（Python），覆盖率由 GitHub Actions 运行
 # pytest 后通过 codecov-action 上传（需在仓库 Secrets 配置 CODECOV_TOKEN）。
-
 coverage:
   # 覆盖率色阶范围（仅影响徽章颜色，不影响门禁）
-  range: "2...80"
+  range: '2...80'
   round: down
   precision: 2
-
   status:
     # 总覆盖率状态检查。默认 informational 不阻断 PR——
     # 设为 false 可开启 Codecov 在 GitHub 侧拦截（低于 target 时失败）。
@@ -23,20 +21,17 @@ coverage:
       default:
         target: 50% # 新增代码至少 50% 覆盖
         informational: true
-
   ignore:
     # 测试代码不计入覆盖率分母
-    - "**/tests/**"
-    - "**/test_*.py"
-    - "tests/**"
-
+    - '**/tests/**'
+    - '**/test_*.py'
+    - 'tests/**'
 comment:
-  layout: "reach, diff, flags, files"
+  layout: 'reach, diff, flags, files'
   behavior: default
   require_changes: false
-
 flags:
   integration:
     paths:
-      - "custom_components/ikuai_connect/**"
+      - 'custom_components/ikuai_connect/**'
     carryforward: true

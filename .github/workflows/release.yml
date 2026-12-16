@@ -1,22 +1,19 @@
 name: Release
-
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "版本号（如 1.2.3，可带前缀 v）"
+        description: '版本号（如 1.2.3，可带前缀 v）'
         required: true
         type: string
-        default: "nightly"
+        default: 'nightly'
       release_name:
-        description: "Release 标题中的项目名"
+        description: 'Release 标题中的项目名'
         required: false
-        default: "iKuai Connect"
+        default: 'iKuai Connect'
         type: string
-
 permissions:
   contents: write
-
 # 并发策略：同一分支的多次触发串行排队，绝不取消「正在运行」的旧运行。
 # cancel-in-progress: false 表示新运行进入 pending 等待，而非抢占/取消 in-progress。
 # queue: max 让同一 group 最多保留 100 个 pending（默认 queue: single 只留 1 个，
@@ -26,7 +23,6 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
   queue: max
-
 jobs:
   # 版本解析与 Tag 校验独立成 gate：只有 parse + validate 都通过，后续 job 才会运行。
   version-gate:
@@ -45,7 +41,6 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-
       - name: 解析版本号
         id: resolve
         uses: dtapps/release-version-action@v1.1.1
@@ -53,7 +48,6 @@ jobs:
           mode: parse
           version: ${{ github.event.inputs.version }}
           fetch_tags: false
-
       - name: 校验版本号与 Tag
         id: validate
         uses: dtapps/release-version-action@v1.1.1
@@ -62,7 +56,6 @@ jobs:
           # validate 必须接收 parse 归一化后的具体 Tag，不能直接传裸版本号
           version: ${{ steps.resolve.outputs.tag }}
           fetch_tags: true
-
   release:
     needs: version-gate
     runs-on: ubuntu-latest
@@ -71,13 +64,11 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-
       - name: 设置 Python
         uses: actions/setup-python@v7
         with:
-          # 与本地开发一致，且贴近 HA 2026.6 运行时（HA 2026.x 已采用 3.14）
-          python-version: "3.14"
-
+          # 版本统一由 pyproject.toml 的 [project].requires-python 声明
+          python-version-file: pyproject.toml
       - name: 写入校验通过的版本号到 manifest
         id: bump
         env:
@@ -102,7 +93,6 @@ jobs:
           print(f"manifest version -> {data['version']}")
           PY
           echo "new_version=$VERSION" >> "$GITHUB_OUTPUT"
-
       - name: 打包集成目录为发布附件
         run: |
           mkdir -p dist
@@ -113,7 +103,6 @@ jobs:
             -x "*/__pycache__/*" "__pycache__/*" "*.pyc" "*/.DS_Store" ".DS_Store")
           echo "=== 附件内容预览 ==="
           unzip -l dist/ikuai_connect.zip | head -30
-
       # changelog 模式只生成提交分组的更新内容，不读取产物目录。
       # 该 action 是 Docker 容器运行，输出的 body_file 是容器内绝对路径
       # /github/workspace/release_body.md，runner 上的 gh-release 读不到；
@@ -125,12 +114,11 @@ jobs:
           mode: changelog
           version: ${{ needs.version-gate.outputs.tag }}
           fetch_tags: true
-
       - name: 发布 GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.version-gate.outputs.tag }}
-          name: "${{ inputs.release_name || 'iKuai Connect' }} ${{ needs.version-gate.outputs.tag }}"
+          name: '${{ inputs.release_name || ''iKuai Connect'' }} ${{ needs.version-gate.outputs.tag }}'
           target_commitish: ${{ github.sha }}
           # 只按版本号后缀判定：rc/beta/alpha/nightly 勾选，正式版不勾选
           prerelease: ${{ needs.version-gate.outputs.prerelease == 'true' }}

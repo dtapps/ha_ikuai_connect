@@ -26,72 +26,60 @@ help: ## 显示所有可用目标
 
 # ==================== 代码格式化 ====================
 
-# 一键格式化全部
-format: format-py format-web format-toml format-txt format-markdown format-json ## 一键格式化全部
-	@echo "✅ 格式化完成"
-
 # Python 格式化（ruff 独立二进制，无需 venv/pip；已用官方脚本装到 ~/.local/bin）
-format-py: ## Python 格式化（ruff）
-	"$$HOME/.local/bin/ruff" format .
+# format-py: ## Python 格式化（ruff）
+# 	"$$HOME/.local/bin/ruff" format .
 
-# JSON / Markdown / YAML 格式化（prettier，npx 自动拉取）
-format-web: ## JSON / Markdown / YAML 格式化（prettier）
-	npx --yes prettier --write "**/*.{json,md,yaml,yml}"
+# # JSON / Markdown / YAML 格式化（prettier，npx 自动拉取）
+# format-web: ## JSON / Markdown / YAML 格式化（prettier）
+# 	npx --yes prettier --write "**/*.{json,md,yaml,yml}"
 
-# TOML 格式化（taplo，npx 自动拉取）
-format-toml: ## TOML 格式化（taplo）
-	npx --yes @taplo/cli format "**/*.toml"
+# # TOML 格式化（taplo，npx 自动拉取）
+# format-toml: ## TOML 格式化（taplo）
+# 	npx --yes @taplo/cli format "**/*.toml"
 
-# 纯文本：去除行尾空白、确保文件以换行结尾
-format-txt: ## 纯文本去行尾空白 / 补末尾换行
-	@find . -type f -name '*.txt' -not -path './.git/*' -not -path './.venv/*' -not -path './node_modules/*' -exec sh -c 'for f; do sed -i "" -e "s/[[:space:]]*$$//" "$$f"; last=$$(tail -c1 "$$f" | od -An -tx1 | tr -d " "); [ "$$last" = "0a" ] || printf "\n" >> "$$f"; done' _ {} +
+# # 纯文本：去除行尾空白、确保文件以换行结尾
+# format-txt: ## 纯文本去行尾空白 / 补末尾换行
+# 	@find . -type f -name '*.txt' -not -path './.git/*' -not -path './.venv/*' -not -path './node_modules/*' -exec sh -c 'for f; do sed -i "" -e "s/[[:space:]]*$$//" "$$f"; last=$$(tail -c1 "$$f" | od -An -tx1 | tr -d " "); [ "$$last" = "0a" ] || printf "\n" >> "$$f"; done' _ {} +
+
+# 格式化 YAML 文件
+.PHONY: format-yaml
+format-yaml:
+	@bash scripts/format.sh yaml
+
+# 格式化严格 JSON 文件（gojq）
+.PHONY: format-json
+format-json:
+	@bash scripts/format.sh json
+
+# 格式化 JSON5 文件（jsonfmt，保留注释 / 无引号 key / 尾逗号）
+.PHONY: format-json5
+format-json5:
+	@bash scripts/format.sh json5
+
+# 格式化 SQL 文件
+.PHONY: format-sql
+format-sql:
+	@bash scripts/format.sh sql
 
 # 格式化 Markdown 文件
 .PHONY: format-markdown
 format-markdown:
-	@echo "[Format] 格式化文档 (Markdown)…"
-	@command -v markdownfmt >/dev/null 2>&1 || { \
-		echo "⚠️  markdownfmt 未安装，跳过 Markdown 格式化。" ; \
-		echo "   提示: 可通过运行 'go install github.com/Kunde21/markdownfmt/v3/cmd/markdownfmt@latest' 安装" ; \
-		exit 0 ; \
-	}
-	@echo "[Format] 使用 markdownfmt 格式化 Markdown..."
-	@for f in $(shell find . -type f -name '*.md' \
-		-not -path '*/.pytest_cache/*' \
-		-not -path './.ruff_cache/*' \
-		-not -path './.venv/*'); do \
-		[ -f "$$f" ] || continue; \
-		markdownfmt -w "$$f" || { echo "❌ markdownfmt 格式化失败: $$f"; exit 1; }; \
-	done
-	@echo "[Format] Markdown 格式化完成（markdownfmt）。"
+	@bash scripts/format.sh markdown
 
-# 格式化 JSON 文件
-#
-# 注意：gojq 默认按字母序重排 key（它没有 -S，因为总是排序）。
-# 但 hassfest 要求 manifest.json 的 key 顺序为 domain、name 打头，其余字母序，
-# 所以 manifest.json 不交给 gojq，改由下面的 python 步骤按 hassfest 规则排序。
-.PHONY: format-json
-format-json:
-	@echo "[Format] 格式化 JSON 文件..."
-	@command -v gojq >/dev/null 2>&1 || { \
-		echo "⚠️  gojq 未安装，跳过 JSON 格式化。" ; \
-		echo "   提示: 可通过运行 'go install github.com/itchyny/gojq/cmd/gojq@latest' 安装" ; \
-		exit 0 ; \
-	}
-	@echo "[Format] 使用 gojq 格式化 JSON..."
-	@for f in $(shell find custom_components -type f -name '*.json' ! -name 'manifest.json'); do \
-		[ -f "$$f" ] || continue; \
-		if gojq . "$$f" > "$$f.tmp" 2>/dev/null; then \
-			mv "$$f.tmp" "$$f"; \
-		else \
-			echo "❌ gojq 格式化失败: $$f"; rm -f "$$f.tmp"; exit 1; \
-		fi; \
-	done
-	@echo "[Format] 按 hassfest 规则排序 manifest.json（domain、name 打头）..."
-	@for f in $(shell find custom_components -type f -name 'manifest.json'); do \
-		python3 -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p,encoding="utf-8")); rest=sorted(k for k in d if k not in ("domain","name")); o={k:d[k] for k in (["domain","name"]+rest) if k in d}; fh=open(p,"w",encoding="utf-8"); json.dump(o,fh,ensure_ascii=False,indent=2); fh.write("\n")' "$$f" || { echo "❌ manifest 排序失败: $$f"; exit 1; }; \
-	done
-	@echo "[Format] JSON 格式化完成（gojq + manifest 顺序修正）。"
+# 格式化 Dockerfile 文件
+.PHONY: format-docker
+format-docker:
+	@bash scripts/format.sh docker
+
+# 格式化 Shell 脚本
+.PHONY: format-shell
+format-shell:
+	@bash scripts/format.sh shell
+
+# 格式化/修复项目
+.PHONY: format
+format: fetch-scripts format-yaml format-json format-json5 format-sql format-markdown format-docker format-shell
 
 # ==================== 测试 ====================
 
@@ -172,3 +160,30 @@ push: ## 推送到所有远程仓库
 push-force: ## 强制推送到所有远程仓库（忽略冲突）
 	@IFS=,; for r in $$GIT_REMOTE; do git push --force "$$r" HEAD || exit 1; done
 	@echo "强制推送完成！"
+
+#####################
+## 同步 相关
+#####################
+
+# 同步 CI 模板脚本（缺失下载，sha256 不同则更新）
+.PHONY: fetch-scripts
+fetch-scripts:
+	@echo "[Scripts] 同步 CI 模板脚本..."
+	sh scripts/ci/fetch-scripts.sh
+
+# 更新 fetch-scripts.sh 自身（按 CI 平台自动选源）
+.PHONY: update-fetch-scripts
+update-fetch-scripts:
+	mkdir -p scripts/ci
+	@platform=default; \
+	if [ "$${GITHUB_ACTIONS:-}" = "true" ]; then \
+		platform=github; \
+	elif [ "$${CNB:-}" = "true" ]; then \
+		platform=cnb; \
+	fi; \
+	case "$$platform" in \
+		github) url='https://raw.githubusercontent.com/dtapps/ci-templates/main/scripts/ci/fetch-scripts.sh' ;; \
+		*) url='https://cnb.cool/dtapp/ci-templates/-/git/raw/main/scripts/ci/fetch-scripts.sh' ;; \
+	esac; \
+	echo "[Scripts] 更新 fetch-scripts.sh 自身 (platform=$$platform, url=$$url)"; \
+	curl -fsSL "$$url" -o scripts/ci/fetch-scripts.sh

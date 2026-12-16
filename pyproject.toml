@@ -1,3 +1,7 @@
+[project]
+# HA 2026.x 与 pytest-homeassistant-custom-component 0.13.375 均要求 >=3.14
+requires-python = ">=3.14"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"

@@ -1,10 +1,9 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
-  // 定位：Dependabot 为主，Renovate 为备用；由 .github/workflows/renovate.yml
+  // 定位：Dependabot 与 Renovate 同时开启；Renovate 由 .github/workflows/renovate.yml
   //       每天定时运行，也可在 Actions 页面手动触发。
-  // 备用策略：dependencyDashboardApproval=true，定时运行只刷新 Dependency Dashboard，
-  //           不自动开 PR；Dependabot 失效时人工在 Dashboard 勾选需要的更新再创建 PR，
-  //           因此两套机器人不会重复提 PR，也无需停用 dependabot.yml。
+  // 并行策略：dependencyDashboardApproval=false，Renovate 自动创建 PR，与 Dependabot 并行更新依赖。
+  // 注意：两者都扫描 pip 与 github-actions，可能对同一依赖重复提 PR；如需去重可让一方只管部分生态。
   extends: ["config:recommended"],
   // 频率由 workflow 的 cron 控制（每天 00:30 UTC）；这里不额外限制时段。
   timezone: "Asia/Shanghai",
@@ -20,19 +19,19 @@
   // major 单独 PR 便于人工评估破坏性变更；minor/patch 按包合并（默认行为，显式声明）。
   separateMajorMinor: true,
   separateMinorPatch: false,
-  // 新版本发布 3 天后再跟进，降低供应链投毒风险。
-  minimumReleaseAge: "3 days",
+  // 与 Dependabot 的 cooldown.default-days: 0 保持一致：发现新版本即跟进，不设置等待期。
+  minimumReleaseAge: "0 days",
   // 集中查看待处理更新；只扫描项目实际使用的两类依赖。
   // pip_requirements：根目录 requirements_test.txt（pytest-homeassistant-custom-component）。
   // github-actions：.github/workflows 下的第三方 action 版本。
   // 本项目是 Python / Home Assistant 自定义组件，无 go.mod / npm / Dockerfile；
   // hacs.json 的 homeassistant 字段是最低兼容版本而非依赖，不纳入扫描。
   dependencyDashboard: true,
-  // 备用模式关键开关：只在 Dashboard 列出更新，人工勾选后才创建 PR，避免与 Dependabot 重复。
-  dependencyDashboardApproval: true,
-  dependencyDashboardTitle: "依赖更新面板（Renovate 备用）",
-  dependencyDashboardHeader: "Dependabot 是主依赖更新方案；本面板仅作备用。需要 Renovate 创建 PR 时先在这里勾选对应更新，避免与 Dependabot 重复提交。",
-  dependencyDashboardFooter: "勾选后 Renovate 会在下一次运行时创建 PR；发布未满 3 天的新版本不会创建 PR。",
+  // 与 Dependabot 并行：直接创建 PR，不等待 Dashboard 人工勾选。
+  dependencyDashboardApproval: false,
+  dependencyDashboardTitle: "依赖更新面板（与 Dependabot 并行）",
+  dependencyDashboardHeader: "Dependabot 与 Renovate 同时启用并自动创建 PR；本面板用于集中查看 Renovate 的待处理更新。",
+  dependencyDashboardFooter: "Renovate 每次运行都会直接创建 PR；发布等待期为 0 天，与 Dependabot 的 cooldown 保持一致。",
   enabledManagers: ["pip_requirements", "github-actions"],
   labels: ["dependencies"],
   // 依赖更新必须人工确认后再合并；测试依赖说明见 md/DEV.md。
