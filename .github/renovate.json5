@@ -1,10 +1,15 @@
 {
-  $schema: "https://docs.renovatebot.com/renovate-schema.json",
-  // 定位：Dependabot 与 Mend Renovate App（Community Cloud 免费版）同时开启。
+  // Renovate 配置规范（renovate-config-spec）1.2.5
+  // 定位：Dependabot 与 Mend Renovate App（Community Cloud / GitHub App，Mend 托管）同时开启。
   //       Renovate 由 Mend 官方托管调度（活跃仓库约每 4 小时检查一次，每 Org 仅 1 个并发 job），
-  //       也可在 developer.mend.io 手动触发 job；不再依赖仓库内的 GitHub Actions workflow。
+  //       也可在 developer.mend.io 手动触发 job；仓库内没有调用 renovate 的 workflow。
   // 并行策略：dependencyDashboardApproval=false，Renovate 自动创建 PR，与 Dependabot 并行更新依赖。
-  // 注意：两者都扫描 pip 与 github-actions，可能对同一依赖重复提 PR；如需去重可让一方只管部分生态。
+  //       两者都扫 pip 与 github-actions，可能对同一依赖重复提 PR；靠 renovate 标签与分支前缀区分。
+  // 徽章：GitHub App 托管模式下 Merge Confidence 徽章默认开启，extends 只用 config:recommended 基座。
+  // 扫描范围：requirements_test.txt（pip_requirements）与 .github/workflows（github-actions）。
+  //       pyproject.toml 只有 requires-python，无 PEP 621 dependencies，不启用 pep621；
+  //       hacs.json 的 homeassistant 是最低兼容版本而非依赖，不纳入扫描。
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["config:recommended"],
   // 频率由 Mend App 在 Cloud 侧调度，这里不额外限制时段（Community 版约每 4 小时检查一次）。
   timezone: "Asia/Shanghai",
@@ -12,46 +17,47 @@
   // 依赖集中在 requirements_test.txt 与 .github/workflows，限速避免一次性刷屏。
   prConcurrentLimit: 5,
   prHourlyLimit: 2,
-  // 与仓库提交风格保持一致：build(deps): bump xxx；pip 生态与 Dependabot 的前缀相同。
-  // config:recommended 默认开启语义化提交，这里显式关闭并覆盖前缀。
+  // 与仓库提交风格保持一致；config:recommended 默认开语义化提交，显式禁用后前缀才稳定生效。
   semanticCommits: "disabled",
   commitMessagePrefix: "build(deps):",
   commitMessageAction: "bump",
   // major 单独 PR 便于人工评估破坏性变更；minor/patch 按包合并（默认行为，显式声明）。
   separateMajorMinor: true,
   separateMinorPatch: false,
-  // 与 Dependabot 的 cooldown.default-days: 0 保持一致：发现新版本即跟进，不设置等待期。
-  minimumReleaseAge: "0 days",
-  // 集中查看待处理更新；只扫描项目实际使用的两类依赖。
-  // pip_requirements：根目录 requirements_test.txt（pytest-homeassistant-custom-component）。
-  // github-actions：.github/workflows 下的第三方 action 版本。
-  // 本项目是 Python / Home Assistant 自定义组件，无 go.mod / npm / Dockerfile；
-  // hacs.json 的 homeassistant 字段是最低兼容版本而非依赖，不纳入扫描。
   dependencyDashboard: true,
   // 自动创建 PR，与 Dependabot 同时生效（不再等待 Dashboard 人工勾选）。
   dependencyDashboardApproval: false,
   dependencyDashboardTitle: "依赖更新面板（Renovate）",
   dependencyDashboardHeader: "Dependabot 与 Renovate 同时生效；本面板集中查看 Renovate 待处理的依赖更新。",
   dependencyDashboardFooter: "Renovate 会在满足与 dependabot.yml 相同的冷却时间后自动创建 PR。",
+  // dependencies 与 dependabot.yml 同名（同一套标签）；renovate 用来区分来源，
+  // 两个机器人同时生效时按这个标签能单独筛出 Renovate 开的 PR。
+  labels: ["dependencies", "renovate"],
   enabledManagers: ["pip_requirements", "github-actions"],
-  labels: ["dependencies"],
   // 依赖更新必须人工确认后再合并；测试依赖说明见 md/DEV.md。
   automerge: false,
   packageRules: [
     // ---------- Python 测试依赖（requirements_test.txt） ----------
     {
       matchManagers: ["pip_requirements"],
-      // 版本需人工确认：pytest-homeassistant-custom-component 会带入匹配的 homeassistant，
-      // 锁它的版本等于锁被测的 HA 版本，两者一起升，不要单独升（见 requirements_test.txt）。
       addLabels: ["python"],
+      // 与 dependabot.yml pip 的 cooldown.default-days: 0 对齐。
+      minimumReleaseAge: "0 days",
     },
     {
       matchManagers: ["pip_requirements"],
       matchUpdateTypes: ["minor", "patch"],
+      // pytest-homeassistant-custom-component 锁定被测 HA 版本，需人工确认，不分进本组，单独 PR。
+      excludePackageNames: ["pytest-homeassistant-custom-component"],
       groupName: "Python 测试依赖（非 major）",
     },
     // ---------- GitHub Actions ----------
-    {matchManagers: ["github-actions"], addLabels: ["github-actions"]},
+    {
+      matchManagers: ["github-actions"],
+      addLabels: ["github-actions"],
+      // 与 dependabot.yml github-actions 的 cooldown.default-days: 0 对齐。
+      minimumReleaseAge: "0 days",
+    },
     {
       matchManagers: ["github-actions"],
       matchUpdateTypes: ["minor", "patch", "digest"],
