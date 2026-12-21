@@ -43,14 +43,14 @@ jobs:
           fetch-depth: 0
       - name: 解析版本号
         id: resolve
-        uses: dtapps/release-version-action@v1.2.2
+        uses: dtapps/release-version-action@v1.2.4
         with:
           mode: parse
           version: ${{ github.event.inputs.version }}
           fetch_tags: false
       - name: 校验版本号与 Tag
         id: validate
-        uses: dtapps/release-version-action@v1.2.2
+        uses: dtapps/release-version-action@v1.2.4
         with:
           mode: validate
           # validate 必须接收 parse 归一化后的具体 Tag，不能直接传裸版本号
