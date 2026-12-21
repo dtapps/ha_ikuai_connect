@@ -52,6 +52,9 @@ jobs:
         with:
           # 版本统一由 pyproject.toml 的 [project].requires-python 声明
           python-version-file: pyproject.toml
+          # 缓存 pip 下载缓存，依赖文件未变时跨 run / 工作流复用已下载的 wheel
+          cache: 'pip'
+          cache-dependency-path: requirements_test.txt
       - name: 安装测试依赖
         run: |
           python -m pip install --upgrade pip
