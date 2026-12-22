@@ -7,4 +7,4 @@ pytest-homeassistant-custom-component==0.13.375
 # habluetooth 8.0+ 移除了 util.recover_adapter，而插件 0.13.375 的 mock_bluetooth_adapters
 # 仍会 patch 该符号；home-assistant-bluetooth 2.0.0 只写了 >=4.0，不锁会装到 10.x 导致全部用例 setup 报 AttributeError。
 # 与本地通过的组合保持一致：habluetooth 7.1.3。
-habluetooth==7.3.0
+habluetooth==10.0.1
